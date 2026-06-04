@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "origin_wallet_mobile",
-    "slug": "origin_wallet_mobile",
+    "name": "Origin Wallet",
+    "slug": "origin-wallet-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,9 +13,11 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
+      "bundleIdentifier": "com.originwallet.mobile",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.originwallet.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -25,6 +27,18 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d93fe184-8ef2-4368-8a66-deccfb831c7b"
+      }
+    },
+    "owner": "dtd12",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d93fe184-8ef2-4368-8a66-deccfb831c7b"
     }
   }
 }
