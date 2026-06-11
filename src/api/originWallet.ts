@@ -13,6 +13,7 @@ export type Provider = {
   id: number;
   code: string;
   name: string;
+  logo_url?: string | null;
   status: string;
   is_available_for_onboarding: boolean;
   supports_beneficiaries: boolean;
@@ -74,7 +75,7 @@ export type FxOrder = {
   order_no: string;
   user_id: number;
   provider_id: number;
-  provider?: Pick<Provider, 'id' | 'code' | 'name' | 'status'>;
+  provider?: Pick<Provider, 'id' | 'code' | 'name' | 'logo_url' | 'status'>;
   source_currency: string;
   target_currency: string;
   source_amount: string;
@@ -176,7 +177,7 @@ export type ManagedExchangeRateResponse = {
 
 export type ProviderOnboardingResponse = {
   message: string;
-  provider?: Pick<Provider, 'id' | 'code' | 'name' | 'status'>;
+  provider?: Pick<Provider, 'id' | 'code' | 'name' | 'logo_url' | 'status'>;
   provider_account?: Record<string, unknown> | null;
   onboarding?: {
     status?: string;
@@ -270,6 +271,25 @@ export type KycSubmissionResponse = {
   kyc_submission?: KycProfile | null;
 };
 
+export type BusinessRegistryVerificationResult = {
+  status: 'verified' | 'invalid' | 'unavailable' | 'error';
+  source: string;
+  message: string;
+  checked_at: string;
+  identifier?: string | null;
+  business_name?: string | null;
+  registry_status?: string | null;
+  address?: string | null;
+  name_match?: boolean | null;
+  source_url?: string | null;
+  registration_url?: string | null;
+  raw?: Record<string, unknown> | null;
+};
+
+export type BusinessRegistryVerificationResponse = {
+  data: BusinessRegistryVerificationResult;
+};
+
 async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   let response: Response;
 
@@ -292,10 +312,16 @@ async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Pro
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    const firstValidationError = data?.errors
+      ? Object.values(data.errors as Record<string, unknown>)
+          .flatMap((value) => (Array.isArray(value) ? value : [value]))
+          .find((value): value is string => typeof value === 'string')
+      : null;
     const message =
-      typeof data?.message === 'string'
+      firstValidationError ??
+      (typeof data?.message === 'string'
         ? data.message
-        : `API request failed with status ${response.status}`;
+        : `API request failed with status ${response.status}`);
     throw new Error(message);
   }
 
@@ -482,6 +508,29 @@ export async function getKycProfile(params: { token: string; userId: number }) {
   return apiRequest<KycSubmissionResponse>(`/user/users/${params.userId}/kyc-profile`, {
     token: params.token,
   });
+}
+
+export async function verifyBusinessRegistry(params: {
+  token: string;
+  userId: number;
+  countryCode: string;
+  businessRegistrationNumber?: string | null;
+  taxId?: string | null;
+  businessName?: string | null;
+}) {
+  return apiRequest<BusinessRegistryVerificationResponse>(
+    `/user/users/${params.userId}/kyc-profile/business-registry/verify`,
+    {
+      method: 'POST',
+      token: params.token,
+      body: {
+        country_code: params.countryCode.toUpperCase(),
+        business_registration_number: params.businessRegistrationNumber ?? null,
+        tax_id: params.taxId ?? null,
+        business_name: params.businessName ?? null,
+      },
+    },
+  );
 }
 
 export async function submitKycProfile(params: {
